@@ -1,1 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기억하는 AI</title>
+<style>
+  body{font-family:system-ui;margin:0;display:flex;flex-direction:column;height:100dvh}
+  #log{flex:1;overflow:auto;padding:12px}
+  .u{text-align:right;background:#dcf8c6;border-radius:12px;padding:8px;margin:6px 0 6px auto;max-width:80%}
+  .a{text-align:left;background:#eee;border-radius:12px;padding:8px;margin:6px auto 6px 0;max-width:80%}
+  form{display:flex;padding:8px;gap:6px;border-top:1px solid #ccc}
+  input{flex:1;padding:10px;font-size:16px}
+  button{padding:10px 14px;font-size:16px}
+</style>
+<div id="log"></div>
+<form id="f">
+  <input id="q" placeholder="메시지 입력" autocomplete="off">
+  <button>전송</button>
+</form>
+<script>
+  const uid = localStorage.uid ||= crypto.randomUUID();
+  const log = document.getElementById('log');
 
+  document.getElementById('f').onsubmit = async e => {
+    e.preventDefault();
+    const q = document.getElementById('q').value.trim();
+    if (!q) return;
+    add('u', q);
+    document.getElementById('q').value = '';
+    add('a', '…생각 중…');
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ userId: uid, message: q })
+      });
+      const { reply } = await r.json();
+      log.lastChild.textContent = reply;
+      log.scrollTop = log.scrollHeight;
+    } catch (err) {
+      log.lastChild.textContent = '오류: ' + err.message;
+    }
+  };
+  function add(cls, text){
+    const d = document.createElement('div');
+    d.className = cls; d.textContent = text;
+    log.appendChild(d); log.scrollTop = log.scrollHeight;
+  }
+</script>
+</html>
